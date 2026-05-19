@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL vs NoSQL — Demo Interactiva UDLA</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090f;
+  --surf: #0f1117;
+  --surf2: #181b24;
+  --surf3: #1f2330;
+  --border: #252836;
+  --border2: #2e3347;
+  --sql: #3b82f6;
+  --sql-glow: rgba(59,130,246,.15);
+  --sql-dim: #1a2540;
+  --mongo: #00ed64;
+  --mongo-glow: rgba(0,237,100,.12);
+  --mongo-dim: #012b1a;
+  --amber: #f59e0b;
+  --amber-dim: #2a1f05;
+  --red: #ef4444;
+  --red-dim: #2a0e0e;
+  --text: #e8eaf0;
+  --muted: #6b7280;
+  --muted2: #9ca3af;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── TOP BAR ── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  height:54px;
+  background:rgba(7,9,15,.9);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 1.5rem;gap:1rem;
+}
+.topbar-logo{
+  font-family:var(--mono);font-size:13px;font-weight:600;
+  color:var(--text);letter-spacing:-.02em;margin-right:.5rem;
+}
+.topbar-logo span{color:var(--mongo)}
+.tab-group{display:flex;gap:2px}
+.tab{
+  padding:6px 16px;border-radius:7px;border:none;
+  background:transparent;color:var(--muted2);
+  font-family:var(--sans);font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.tab:hover{color:var(--text);background:var(--surf2)}
+.tab.active{background:var(--surf3);color:var(--text);border:1px solid var(--border2)}
+.sim-badge{
+  margin-left:auto;
+  font-family:var(--mono);font-size:10px;font-weight:600;
+  padding:3px 10px;border-radius:20px;
+  background:var(--amber-dim);color:var(--amber);
+  border:1px solid rgba(245,158,11,.2);
+  letter-spacing:.04em;
+}
+
+/* ── SECTIONS ── */
+.section{display:none;padding:74px 1.5rem 3rem;max-width:1140px;margin:0 auto}
+.section.active{display:block}
+
+/* ── SECTION HEADER ── */
+.sh{margin-bottom:1.75rem}
+.sh-eyebrow{
+  font-family:var(--mono);font-size:10px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;
+  margin-bottom:.5rem;display:block;
+}
+.sh-eyebrow.sql-e{color:var(--sql)}
+.sh-eyebrow.mongo-e{color:var(--mongo)}
+.sh-eyebrow.both-e{color:var(--amber)}
+.sh h2{font-size:1.75rem;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.sh p{font-size:13.5px;color:var(--muted2);margin-top:.4rem;line-height:1.7;max-width:680px}
+
+/* ── ENGINE LABELS ── */
+.eng-label{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  padding:3px 10px;border-radius:5px;
+}
+.eng-sql{background:var(--sql-dim);color:var(--sql);border:1px solid rgba(59,130,246,.25)}
+.eng-mongo{background:var(--mongo-dim);color:var(--mongo);border:1px solid rgba(0,237,100,.2)}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.dot-sql{background:var(--sql)}
+.dot-mongo{background:var(--mongo)}
+
+/* ── PANEL ── */
+.panel{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;
+}
+.panel-head{
+  padding:10px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+  background:var(--surf2);
+}
+.panel-head-title{font-size:12px;font-weight:600;color:var(--muted2)}
+.panel-body{padding:0}
+
+/* ── TABLES ── */
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+thead tr{background:var(--surf3)}
+th{
+  padding:9px 14px;text-align:left;
+  font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);border-bottom:1px solid var(--border);
+}
+td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--muted2);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surf2);color:var(--text)}
+.td-pk{color:var(--sql);font-weight:600}
+.td-fk{color:rgba(59,130,246,.7)}
+.td-num{color:var(--amber)}
+.td-str{color:#a5f3a0}
+.td-date{color:var(--muted)}
+
+/* ── CODE ── */
+pre{
+  font-family:var(--mono);font-size:12px;line-height:1.8;
+  padding:1rem 1.25rem;color:#8892b0;white-space:pre-wrap;
+  overflow-x:auto;
+}
+.kw{color:#7aa2f7}
+.fn{color:#e0af68}
+.str{color:#9ece6a}
+.num{color:#ff9e64}
+.key{color:#f7768e}
+.cmt{color:#3d4a6a;font-style:italic}
+.op{color:#89ddff}
+.mg{color:var(--mongo)}
+
+/* ── TWO COL ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+
+/* ── SCHEMA VISUAL ── */
+.schema-table-box{
+  background:var(--surf);border:1px solid var(--border);border-radius:12px;overflow:hidden;
+}
+.schema-table-head{
+  padding:8px 14px;background:var(--sql-dim);
+  border-bottom:1px solid rgba(59,130,246,.2);
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  color:var(--sql);display:flex;align-items:center;gap:6px;
+}
+.schema-col{
+  padding:7px 14px;border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:11.5px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.schema-col:last-child{border-bottom:none}
+.schema-col-name{color:var(--text)}
+.schema-col-type{font-size:10px;padding:1px 7px;border-radius:4px;font-weight:600}
+.type-pk{background:rgba(59,130,246,.15);color:var(--sql)}
+.type-fk{background:rgba(59,130,246,.08);color:rgba(59,130,246,.7)}
+.type-str{background:var(--surf3);color:var(--muted2)}
+.type-int{background:rgba(245,158,11,.1);color:var(--amber)}
+.type-dec{background:rgba(245,158,11,.08);color:rgba(245,158,11,.7)}
+.rel-arrow{
+  text-align:center;padding:1.2rem 0;font-family:var(--mono);
+  font-size:11px;color:var(--muted);
+}
+
+/* ── JSON VIEWER ── */
+.json-viewer{
+  font-family:var(--mono);font-size:12px;line-height:1.85;
+  padding:1rem 1.25rem;
+}
+.jv-brace{color:var(--muted2)}
+.jv-key{color:#f7768e}
+.jv-str{color:#9ece6a}
+.jv-num{color:#ff9e64}
+.jv-bool{color:#7aa2f7}
+.jv-id{color:var(--mongo)}
+.jv-arr{color:var(--muted2)}
+.jv-indent{padding-left:1.5rem}
+.jv-collapse{
+  cursor:pointer;user-select:none;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.jv-collapse::before{
+  content:'▾';font-size:10px;color:var(--muted);
+  transition:transform .2s;display:inline-block;
+}
+.jv-collapse.closed::before{transform:rotate(-90deg)}
+.jv-collapsible{transition:all .2s}
+.jv-collapsible.hidden{display:none}
+
+/* ── QUERY SELECTOR ── */
+.query-picker{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.25rem}
+.qpick-btn{
+  padding:6px 14px;border-radius:8px;
+  border:1px solid var(--border2);background:var(--surf2);
+  color:var(--muted2);font-family:var(--sans);font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.qpick-btn:hover{border-color:var(--amber);color:var(--text)}
+.qpick-btn.active{background:var(--amber-dim);border-color:var(--amber);color:var(--amber)}
+
+/* ── EXECUTE BUTTON ── */
+.exec-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 22px;border-radius:9px;border:none;
+  background:var(--mongo);color:#000;
+  font-family:var(--sans);font-weight:800;font-size:13px;
+  cursor:pointer;transition:all .15s;margin-bottom:1.25rem;
+}
+.exec-btn.sql-exec{background:var(--sql);color:#fff}
+.exec-btn:hover{opacity:.85;transform:translateY(-1px)}
+.exec-btn:active{transform:translateY(0)}
+.exec-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ── RESULTS SPLIT ── */
+.results-split{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+
+/* ── SSMS OUTPUT (SQL table) ── */
+.ssms-window{
+  background:#1e1e1e;border:1px solid #3c3c3c;border-radius:10px;overflow:hidden;
+  font-family:var(--mono);
+}
+.ssms-titlebar{
+  background:#2d2d2d;border-bottom:1px solid #3c3c3c;
+  padding:6px 12px;display:flex;align-items:center;gap:8px;
+}
+.ssms-dot{width:10px;height:10px;border-radius:50%}
+.ssms-label{font-size:11px;color:#9d9d9d;margin-left:4px}
+.ssms-tabs{display:flex;gap:0;border-bottom:1px solid #3c3c3c;background:#252526}
+.ssms-tab{
+  padding:5px 16px;font-size:11px;color:#9d9d9d;
+  border-right:1px solid #3c3c3c;cursor:default;
+}
+.ssms-tab.active-t{background:#1e1e1e;color:#d4d4d4;border-bottom:2px solid var(--sql)}
+.ssms-grid{overflow-x:auto}
+.ssms-grid table{width:100%;border-collapse:collapse;font-size:12px}
+.ssms-grid th{
+  padding:5px 10px;text-align:left;background:#252526;
+  color:#9cdcfe;font-weight:400;font-size:11px;
+  border-right:1px solid #3c3c3c;border-bottom:1px solid #3c3c3c;
+}
+.ssms-grid td{
+  padding:4px 10px;border-right:1px solid #2a2a2a;
+  border-bottom:1px solid #2a2a2a;color:#d4d4d4;font-size:11.5px;
+}
+.ssms-grid tr:nth-child(even) td{background:#1a1a1a}
+.ssms-grid tr:hover td{background:#094771}
+.ssms-statusbar{
+  padding:4px 10px;background:#007acc;
+  font-size:10px;color:#fff;display:flex;gap:1rem;
+}
+.ssms-empty{padding:2rem;text-align:center;color:#555;font-size:12px}
+
+/* ── COMPASS OUTPUT (MongoDB JSON) ── */
+.compass-window{
+  background:#1c2b2b;border:1px solid #1f4040;border-radius:10px;overflow:hidden;
+  font-family:var(--mono);
+}
+.compass-titlebar{
+  background:#162626;border-bottom:1px solid #1f4040;
+  padding:6px 12px;display:flex;align-items:center;gap:8px;
+}
+.compass-label{font-size:11px;color:#5a8f8f;margin-left:4px}
+.compass-toolbar{
+  background:#192929;border-bottom:1px solid #1f4040;
+  padding:5px 12px;display:flex;align-items:center;gap:.5rem;
+}
+.compass-toolbar-label{font-size:10px;color:#4a8080;font-family:var(--mono)}
+.compass-count-badge{
+  font-size:10px;background:#0d3030;color:var(--mongo);
+  padding:1px 8px;border-radius:10px;border:1px solid #1a5050;
+  font-family:var(--mono);
+}
+.compass-docs{padding:.5rem;max-height:340px;overflow-y:auto}
+.compass-doc{
+  background:#162626;border:1px solid #1f4040;border-radius:6px;
+  padding:.6rem .9rem;margin-bottom:.4rem;font-size:11.5px;line-height:1.85;
+}
+.compass-doc:last-child{margin-bottom:0}
+.cj-brace{color:#7a9e9e}
+.cj-key{color:#9cdcfe}
+.cj-str{color:#ce9178}
+.cj-num{color:#b5cea8}
+.cj-id{color:var(--mongo);font-weight:600}
+.cj-bool{color:#569cd6}
+.cj-arr{color:#7a9e9e}
+.cj-indent{padding-left:1.25rem}
+.compass-statusbar{
+  padding:4px 12px;background:#102020;border-top:1px solid #1f4040;
+  font-size:10px;color:#4a8080;display:flex;gap:1rem;
+}
+.compass-empty{padding:2rem;text-align:center;color:#2a5050;font-size:12px}
+
+/* ── LOADING ANIMATION ── */
+.exec-loading{
+  padding:2rem;text-align:center;font-family:var(--mono);
+  font-size:12px;color:var(--muted);
+}
+.exec-cursor{
+  display:inline-block;width:8px;height:14px;
+  background:var(--mongo);animation:blink .8s step-end infinite;
+  vertical-align:middle;margin-left:3px;
+}
+.exec-cursor-sql{background:var(--sql)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── QUERY RESULT (legacy) ── */
+.qresult-empty{
+  padding:2rem;text-align:center;font-family:var(--mono);
+  font-size:12px;color:var(--muted);
+}
+
+/* ── BENCHMARK ── */
+.bench-simulated-notice{
+  display:flex;align-items:flex-start;gap:.75rem;
+  background:var(--amber-dim);border:1px solid rgba(245,158,11,.25);
+  border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1.25rem;
+  font-size:12.5px;line-height:1.65;color:#d4a04a;
+}
+.bench-simulated-notice strong{color:var(--amber)}
+.bench-notice-icon{font-size:1.2rem;flex-shrink:0;margin-top:1px}
+
+.bench-pick{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.25rem}
+.bench-run-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 20px;border-radius:9px;border:none;
+  background:var(--mongo);color:#000;
+  font-family:var(--sans);font-weight:800;font-size:13px;
+  cursor:pointer;transition:all .15s;margin-bottom:1.25rem;
+}
+.bench-run-btn:hover{opacity:.85;transform:translateY(-1px)}
+.bench-run-btn:active{transform:translateY(0)}
+.bench-run-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+.bench-results{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.bench-card{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:12px;padding:1.25rem;
+}
+.bench-card.winner{border-color:var(--mongo)}
+.bench-card.winner-sql{border-color:var(--sql)}
+.bench-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+.bench-time{
+  font-family:var(--mono);font-weight:600;
+  font-size:2.4rem;letter-spacing:-.04em;line-height:1;
+}
+.bench-time.t-sql{color:var(--sql)}
+.bench-time.t-mongo{color:var(--mongo)}
+.bench-time.t-idle{color:var(--border2)}
+.bench-meta{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;margin-top:.5rem}
+.bench-bar-wrap{height:5px;background:var(--surf3);border-radius:3px;overflow:hidden;margin-top:.9rem}
+.bench-bar{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1);width:0}
+.bar-sql{background:var(--sql)}
+.bar-mongo{background:var(--mongo)}
+.win-tag{
+  font-family:var(--mono);font-size:10px;font-weight:600;
+  padding:2px 8px;border-radius:20px;
+}
+.win-tag-mongo{background:var(--mongo-dim);color:var(--mongo)}
+.win-tag-sql{background:var(--sql-dim);color:var(--sql)}
+.win-tag-tie{background:var(--surf3);color:var(--muted2)}
+
+.bench-explain{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:10px;padding:1rem 1.25rem;
+  font-size:13px;color:var(--muted2);line-height:1.75;
+}
+.bench-explain strong{color:var(--text)}
+
+/* ── FOOTER NAV ── */
+.fnav{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--border);
+}
+.fnav-btn{
+  padding:8px 18px;border-radius:8px;
+  border:1px solid var(--border2);background:var(--surf2);
+  color:var(--muted2);font-family:var(--sans);font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.fnav-btn:hover{border-color:var(--mongo);color:var(--mongo)}
+.fnav-step{font-family:var(--mono);font-size:11px;color:var(--muted)}
+
+/* ── VENTAJAS ROWS ── */
+.vd-row{
+  display:flex;align-items:flex-start;gap:.75rem;
+  padding:.85rem 1.1rem;border-bottom:1px solid var(--border);
+  cursor:pointer;transition:background .15s;
+}
+.vd-row:last-child{border-bottom:none}
+.vd-row:hover{background:var(--surf2)}
+.vd-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.vd-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
+.vd-detail{font-size:12px;color:var(--muted2);line-height:1.65;display:none;margin-top:4px}
+.vd-row.open .vd-detail{display:block}
+
+/* ── WHEN ROWS ── */
+.when-row{
+  display:flex;align-items:flex-start;gap:.6rem;
+  padding:.75rem 1.1rem;border-bottom:1px solid var(--border);
+  font-size:13px;color:var(--muted2);line-height:1.6;
+}
+.when-row:last-child{border-bottom:none}
+.when-icon{font-family:var(--mono);font-size:11px;margin-top:2px;flex-shrink:0;font-weight:700}
+.sql-i{color:var(--sql)}
+.mongo-i{color:var(--mongo)}
+
+/* ── TIPO TOGGLE ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.section.active>*{animation:fadeUp .3s ease both}
+.section.active>*:nth-child(2){animation-delay:.05s}
+.section.active>*:nth-child(3){animation-delay:.1s}
+.section.active>*:nth-child(4){animation-delay:.15s}
+.section.active>*:nth-child(5){animation-delay:.2s}
+
+/* running spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin .6s linear infinite}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">Datos: <span>SQL vs NoSQL</span></div>
+  <div class="tab-group">
+    <button class="tab active" onclick="goTo('s-datos')">📋 Datos</button>
+    <button class="tab" onclick="goTo('s-consultas')">🔍 Consultas</button>
+    <button class="tab" onclick="goTo('s-tipos')">🗂 Tipos de NoSQL</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     SECCIÓN 1 — DATOS
+════════════════════════════════════════════════════════ -->
+<div id="s-datos" class="section active">
+
+  <div class="sh">
+    <span class="sh-eyebrow both-e">01 — Estructura</span>
+    <h2>Estructura: SQL vs NoSQL</h2>
+    <p>Los mismos datos de estudiantes y materias, almacenados de forma distinta según el modelo. SQL los separa en tablas relacionadas; NoSQL los agrupa en un solo documento.</p>
+  </div>
+
+  <!-- ESQUEMAS -->
+  <div class="two-col" style="margin-bottom:1rem">
+    <div>
+      <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.75rem">
+        <span class="eng-label eng-sql"><span class="dot dot-sql"></span>SQL Relacional</span>
+        <span style="font-size:12px;color:var(--muted)">Tablas normalizadas</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.5rem">
+        <div class="schema-table-box">
+          <div class="schema-table-head">🗄 tabla: estudiantes</div>
+          <div class="schema-col"><span class="schema-col-name">banner</span><span class="schema-col-type type-pk">PK · VARCHAR</span></div>
+          <div class="schema-col"><span class="schema-col-name">nombre</span><span class="schema-col-type type-str">VARCHAR(100)</span></div>
+          <div class="schema-col"><span class="schema-col-name">email</span><span class="schema-col-type type-str">VARCHAR(150)</span></div>
+          <div class="schema-col"><span class="schema-col-name">carrera</span><span class="schema-col-type type-str">VARCHAR(100)</span></div>
+          <div class="schema-col"><span class="schema-col-name">semestre</span><span class="schema-col-type type-int">INT</span></div>
+          <div class="schema-col"><span class="schema-col-name">fecha_ingreso</span><span class="schema-col-type type-str">DATE</span></div>
+        </div>
+        <div class="rel-arrow">↓ &nbsp; banner = estudiantes.banner &nbsp; (FK)</div>
+        <div class="schema-table-box">
+          <div class="schema-table-head">🗄 tabla: matriculas</div>
+          <div class="schema-col"><span class="schema-col-name">id</span><span class="schema-col-type type-pk">PK · INT</span></div>
+          <div class="schema-col"><span class="schema-col-name">banner</span><span class="schema-col-type type-fk">FK → estudiantes</span></div>
+          <div class="schema-col"><span class="schema-col-name">materia</span><span class="schema-col-type type-str">VARCHAR(100)</span></div>
+          <div class="schema-col"><span class="schema-col-name">creditos</span><span class="schema-col-type type-int">INT</span></div>
+          <div class="schema-col"><span class="schema-col-name">nota</span><span class="schema-col-type type-dec">DECIMAL(4,2)</span></div>
+          <div class="schema-col"><span class="schema-col-name">periodo</span><span class="schema-col-type type-str">VARCHAR(10)</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.75rem">
+        <span class="eng-label eng-mongo"><span class="dot dot-mongo"></span>NoSQL — MongoDB</span>
+        <span style="font-size:12px;color:var(--muted)">Documentos (colección)</span>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-head-title">colección: estudiantes</span>
+          <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--mongo)">materias embebidas adentro →</span>
+        </div>
+        <div class="json-viewer" id="jsonViewer">
+          <!-- se renderiza con JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLAS DE DATOS REALES -->
+  <div style="margin-top:1.5rem">
+    <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.75rem;font-family:var(--mono)">Datos de ejemplo — tabla estudiantes (SQL Server)</div>
+    <div class="panel" style="margin-bottom:1rem">
+      <table>
+        <thead><tr><th>banner</th><th>nombre</th><th>email</th><th>carrera</th><th>semestre</th><th>fecha_ingreso</th></tr></thead>
+        <tbody id="tbl-estudiantes"></tbody>
+      </table>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.75rem;font-family:var(--mono)">Datos de ejemplo — tabla matriculas (SQL Server)</div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>id</th><th>banner</th><th>materia</th><th>creditos</th><th>nota</th><th>periodo</th></tr></thead>
+        <tbody id="tbl-matriculas"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="fnav">
+    <span></span>
+    <span class="fnav-step">01 / 03</span>
+    <button class="fnav-btn" onclick="goTo('s-consultas')">Consultas →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     SECCIÓN 2 — CONSULTAS
+════════════════════════════════════════════════════════ -->
+<div id="s-consultas" class="section">
+  <div class="sh">
+    <span class="sh-eyebrow both-e">02 — Consultas</span>
+    <h2>Consultas: SQL vs NoSQL</h2>
+    <p>La misma pregunta en dos lenguajes distintos. Elige una consulta y presiona <strong>▶ Ejecutar</strong> para ver el resultado en cada motor.</p>
+  </div>
+
+  <!-- QUERY PICKER -->
+  <div class="query-picker" id="queryPicker"></div>
+
+  <!-- CODE SIDE BY SIDE -->
+  <div class="two-col" style="margin-bottom:1rem">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="eng-label eng-sql"><span class="dot dot-sql"></span>SQL Server — T-SQL</span>
+      </div>
+      <pre id="sqlQueryCode"><span class="cmt">-- Selecciona una consulta arriba</span></pre>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="eng-label eng-mongo"><span class="dot dot-mongo"></span>NoSQL — MongoDB MQL</span>
+      </div>
+      <pre id="mongoQueryCode"><span class="cmt">// Selecciona una consulta arriba</span></pre>
+    </div>
+  </div>
+
+  <!-- EXECUTE BUTTON -->
+  <button class="exec-btn" id="execBtn" onclick="executeQuery()">▶ Ejecutar consulta</button>
+
+  <!-- DUAL OUTPUT -->
+  <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-bottom:.7rem;font-family:var(--mono)">
+    Output — así se ve el resultado en cada motor
+  </div>
+  <div class="results-split">
+
+    <!-- SSMS WINDOW -->
+    <div>
+      <div style="font-size:11px;color:var(--sql);font-family:var(--mono);font-weight:600;margin-bottom:.4rem;display:flex;align-items:center;gap:6px;">
+        <span class="dot dot-sql"></span> SQL Relacional — resultado en tabla (SSMS)
+      </div>
+      <div class="ssms-window">
+        <div class="ssms-titlebar">
+          <div class="ssms-dot" style="background:#ff5f56"></div>
+          <div class="ssms-dot" style="background:#ffbd2e"></div>
+          <div class="ssms-dot" style="background:#27c93f"></div>
+          <span class="ssms-label">SQLQuery1.sql — udla_bd</span>
+        </div>
+        <div class="ssms-tabs">
+          <div class="ssms-tab active-t">Results</div>
+          <div class="ssms-tab">Messages</div>
+        </div>
+        <div class="ssms-grid" id="ssmsOutput">
+          <div class="ssms-empty">Presiona ▶ Ejecutar para ver resultados</div>
+        </div>
+        <div class="ssms-statusbar" id="ssmsStatus">
+          <span>Listo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPASS WINDOW -->
+    <div>
+      <div style="font-size:11px;color:var(--mongo);font-family:var(--mono);font-weight:600;margin-bottom:.4rem;display:flex;align-items:center;gap:6px;">
+        <span class="dot dot-mongo"></span> NoSQL (MongoDB) — resultado en documentos JSON (Compass)
+      </div>
+      <div class="compass-window">
+        <div class="compass-titlebar">
+          <div class="ssms-dot" style="background:#ff5f56"></div>
+          <div class="ssms-dot" style="background:#ffbd2e"></div>
+          <div class="ssms-dot" style="background:#27c93f"></div>
+          <span class="compass-label">udla_bd.estudiantes</span>
+        </div>
+        <div class="compass-toolbar">
+          <span class="compass-toolbar-label">FILTER</span>
+          <span style="font-size:11px;color:#2a6060;font-family:var(--mono)" id="compassFilter">{}</span>
+          <span class="compass-count-badge" id="compassCount">0 docs</span>
+        </div>
+        <div class="compass-docs" id="compassOutput">
+          <div class="compass-empty">Presiona ▶ Ejecutar para ver documentos</div>
+        </div>
+        <div class="compass-statusbar" id="compassStatus">
+          <span>Displaying 0 documents</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="fnav">
+    <button class="fnav-btn" onclick="goTo('s-datos')">← Datos</button>
+    <span class="fnav-step">02 / 03</span>
+    <button class="fnav-btn" onclick="goTo('s-tipos')">Tipos de NoSQL →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     SECCIÓN 3 — TIPOS DE NOSQL
+════════════════════════════════════════════════════════ -->
+<div id="s-tipos" class="section">
+  <div class="sh">
+    <span class="sh-eyebrow both-e">03 — Tipos</span>
+    <h2>Tipos de NoSQL</h2>
+    <p>NoSQL no es un solo motor — es una familia de modelos, cada uno diseñado para un problema distinto. Haz clic en cada tipo para ver el detalle.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+
+    <div class="panel" style="cursor:pointer" onclick="toggleTipo('doc')">
+      <div class="panel-head" style="background:var(--mongo-dim);border-bottom-color:rgba(0,237,100,.15)">
+        <span style="font-size:1.4rem">📄</span>
+        <span class="eng-label eng-mongo" style="margin-left:4px">Documentos</span>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--mongo)">MongoDB · CouchDB</span>
+      </div>
+      <div class="panel-body" style="padding:1rem">
+        <p style="font-size:13px;color:var(--muted2);line-height:1.7">Almacena datos como documentos <strong style="color:var(--text)">JSON/BSON</strong>. Cada documento es independiente y puede tener estructura diferente — no necesitas definir columnas fijas.</p>
+        <div id="tipo-doc" style="display:none;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border)">
+          <p style="font-size:12px;color:var(--muted2);line-height:1.8"><strong style="color:var(--mongo)">Caso de uso:</strong> perfiles de usuario, catálogos de productos, blogs, sistemas académicos como este demo. Todo lo que tenga datos anidados o variables.<br><strong style="color:var(--mongo)">Ventaja clave:</strong> un solo documento trae todo — sin JOINs.<br><strong style="color:var(--mongo)">Ejemplo real:</strong> MongoDB almacena los datos de estudiantes de la UDLA con sus materias embebidas.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="cursor:pointer" onclick="toggleTipo('kv')">
+      <div class="panel-head" style="background:#1a1a2e;border-bottom-color:#2a2a4e">
+        <span style="font-size:1.4rem">🔑</span>
+        <span style="font-family:var(--mono);font-size:11px;font-weight:600;color:#a78bfa;background:#2d1f5e;padding:3px 10px;border-radius:5px;border:1px solid rgba(167,139,250,.2);margin-left:4px">Clave-Valor</span>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:#a78bfa">Redis · DynamoDB</span>
+      </div>
+      <div class="panel-body" style="padding:1rem">
+        <p style="font-size:13px;color:var(--muted2);line-height:1.7">La estructura más simple: una <strong style="color:var(--text)">llave única</strong> apunta a un valor. Extremadamente rápido para lecturas y escrituras simples.</p>
+        <div id="tipo-kv" style="display:none;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border)">
+          <p style="font-size:12px;color:var(--muted2);line-height:1.8"><strong style="color:#a78bfa">Caso de uso:</strong> sesiones de usuario, carritos de compra, caché de datos, contadores en tiempo real.<br><strong style="color:#a78bfa">Ventaja clave:</strong> Redis responde millones de operaciones por segundo en memoria.<br><strong style="color:#a78bfa">Ejemplo real:</strong> cuando inicias sesión en Netflix, tu sesión se guarda en Redis para acceso instantáneo.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="cursor:pointer" onclick="toggleTipo('col')">
+      <div class="panel-head" style="background:#1a1200;border-bottom-color:#2e2000">
+        <span style="font-size:1.4rem">📊</span>
+        <span style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--amber);background:var(--amber-dim);padding:3px 10px;border-radius:5px;border:1px solid rgba(245,158,11,.2);margin-left:4px">Columnar</span>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--amber)">Cassandra · HBase</span>
+      </div>
+      <div class="panel-body" style="padding:1rem">
+        <p style="font-size:13px;color:var(--muted2);line-height:1.7">Organiza datos por <strong style="color:var(--text)">columnas en lugar de filas</strong>. Ideal para analítica de grandes volúmenes donde necesitas sumar o promediar una columna entera.</p>
+        <div id="tipo-col" style="display:none;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border)">
+          <p style="font-size:12px;color:var(--muted2);line-height:1.8"><strong style="color:var(--amber)">Caso de uso:</strong> métricas de IoT, logs de eventos masivos, análisis de clickstream, historial de transacciones.<br><strong style="color:var(--amber)">Ventaja clave:</strong> Cassandra escala a miles de nodos y procesa 29,000 operaciones/segundo con 1TB de datos.<br><strong style="color:var(--amber)">Ejemplo real:</strong> Apple usa Cassandra para manejar 10 petabytes de datos de iCloud.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="cursor:pointer" onclick="toggleTipo('graf')">
+      <div class="panel-head" style="background:#0d1f1a;border-bottom-color:#102a22">
+        <span style="font-size:1.4rem">🕸️</span>
+        <span style="font-family:var(--mono);font-size:11px;font-weight:600;color:#34d399;background:#052e1c;padding:3px 10px;border-radius:5px;border:1px solid rgba(52,211,153,.2);margin-left:4px">Grafos</span>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:#34d399">Neo4j · Neptune</span>
+      </div>
+      <div class="panel-body" style="padding:1rem">
+        <p style="font-size:13px;color:var(--muted2);line-height:1.7">Almacena <strong style="color:var(--text)">entidades y sus relaciones</strong>. Perfecto cuando las conexiones entre datos son tan importantes como los datos mismos.</p>
+        <div id="tipo-graf" style="display:none;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border)">
+          <p style="font-size:12px;color:var(--muted2);line-height:1.8"><strong style="color:#34d399">Caso de uso:</strong> redes sociales, sistemas de recomendación, detección de fraude, rutas de transporte.<br><strong style="color:#34d399">Ventaja clave:</strong> encontrar conexiones entre nodos es instantáneo — algo imposible de hacer eficientemente con JOINs en SQL.<br><strong style="color:#34d399">Ejemplo real:</strong> LinkedIn usa grafos para sugerirte personas que quizás conozcas.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="fnav">
+    <button class="fnav-btn" onclick="goTo('s-consultas')">← Consultas</button>
+    <span class="fnav-step">03 / 03</span>
+    <span></span>
+  </div>
+</div>
+
+
+
+<!-- ════════════════════════════════════════════════════════  JS  ════════════════════════════════════════════════════════ -->
+<script>
+// ── DATA — UDLA ────────────────────────────────────────────────────────────
+const ESTUDIANTES = [
+  {banner:'A00114251', nombre:'Camilo Núñez',    email:'camilo.nunez@udla.edu.ec',    carrera:'Ing. en Software',    semestre:6, fecha_ingreso:'2022-09-01'},
+  {banner:'A00114252', nombre:'Valeria Torres',  email:'valeria.torres@udla.edu.ec',  carrera:'Ing. en Software',    semestre:4, fecha_ingreso:'2023-02-01'},
+  {banner:'A00114253', nombre:'Diego Salcedo',   email:'diego.salcedo@udla.edu.ec',   carrera:'Ciencias de Datos',   semestre:5, fecha_ingreso:'2022-09-01'},
+  {banner:'A00114254', nombre:'Paola Herrera',   email:'paola.herrera@udla.edu.ec',   carrera:'Ing. en Software',    semestre:3, fecha_ingreso:'2023-09-01'},
+  {banner:'A00114255', nombre:'Sebastián Mora',  email:'sebastian.mora@udla.edu.ec',  carrera:'Ciencias de Datos',   semestre:7, fecha_ingreso:'2021-09-01'},
+  {banner:'A00114256', nombre:'Andrea Vega',     email:'andrea.vega@udla.edu.ec',     carrera:'Ing. en Sistemas',    semestre:2, fecha_ingreso:'2024-02-01'},
+  {banner:'A00114257', nombre:'Luis Ríos',       email:'luis.rios@udla.edu.ec',       carrera:'Ing. en Software',    semestre:6, fecha_ingreso:'2022-09-01'},
+];
+
+const MATRICULAS = [
+  {id:1, banner:'A00114251', materia:'Bases de Datos',        creditos:4, nota:8.5,  periodo:'2025-I'},
+  {id:2, banner:'A00114251', materia:'Programación Avanzada', creditos:3, nota:9.2,  periodo:'2025-I'},
+  {id:3, banner:'A00114251', materia:'Redes',                 creditos:3, nota:7.8,  periodo:'2025-I'},
+  {id:4, banner:'A00114252', materia:'Bases de Datos',        creditos:4, nota:9.0,  periodo:'2025-I'},
+  {id:5, banner:'A00114252', materia:'Cálculo',               creditos:4, nota:6.5,  periodo:'2025-I'},
+  {id:6, banner:'A00114253', materia:'Machine Learning',      creditos:4, nota:9.5,  periodo:'2025-I'},
+  {id:7, banner:'A00114253', materia:'Estadística Avanzada',  creditos:3, nota:8.8,  periodo:'2025-I'},
+  {id:8, banner:'A00114254', materia:'Programación I',        creditos:3, nota:7.2,  periodo:'2025-I'},
+  {id:9, banner:'A00114255', materia:'Big Data',              creditos:4, nota:9.1,  periodo:'2025-I'},
+  {id:10,banner:'A00114255', materia:'Machine Learning',      creditos:4, nota:8.7,  periodo:'2025-I'},
+  {id:11,banner:'A00114256', materia:'Fundamentos de TI',     creditos:3, nota:8.0,  periodo:'2025-I'},
+  {id:12,banner:'A00114257', materia:'Bases de Datos',        creditos:4, nota:9.3,  periodo:'2025-I'},
+  {id:13,banner:'A00114257', materia:'Arquitectura Software', creditos:3, nota:8.6,  periodo:'2025-I'},
+];
+
+// ── NAV ────────────────────────────────────────────────────────────────────
+const TABS = ['s-datos','s-consultas','s-tipos'];
+function goTo(id){
+  TABS.forEach(t=>{
+    document.getElementById(t).classList.toggle('active', t===id);
+  });
+  document.querySelectorAll('.tab').forEach((b,i)=>{
+    b.classList.toggle('active', TABS[i]===id);
+  });
+  window.scrollTo(0,0);
+}
+
+function toggleTipo(key){
+  const el=document.getElementById('tipo-'+key);
+  el.style.display=el.style.display==='none'?'block':'none';
+}
+
+function toggleVD(el){
+  el.classList.toggle('open');
+}
+
+// ── RENDER TABLES ──────────────────────────────────────────────────────────
+function renderTables(){
+  const te = document.getElementById('tbl-estudiantes');
+  ESTUDIANTES.forEach(e=>{
+    te.innerHTML += `<tr>
+      <td class="td-pk">${e.banner}</td>
+      <td class="td-str">${e.nombre}</td>
+      <td>${e.email}</td>
+      <td>${e.carrera}</td>
+      <td class="td-num">${e.semestre}</td>
+      <td class="td-date">${e.fecha_ingreso}</td>
+    </tr>`;
+  });
+  const tm = document.getElementById('tbl-matriculas');
+  MATRICULAS.forEach(m=>{
+    const nota = m.nota;
+    const color = nota>=8.5?'td-str':nota>=7?'td-num':'td-pk';
+    tm.innerHTML += `<tr>
+      <td class="td-pk">${m.id}</td>
+      <td class="td-fk">${m.banner}</td>
+      <td class="td-str">${m.materia}</td>
+      <td class="td-num">${m.creditos}</td>
+      <td class="${color}">${m.nota}</td>
+      <td class="td-date">${m.periodo}</td>
+    </tr>`;
+  });
+}
+
+// ── JSON VIEWER ────────────────────────────────────────────────────────────
+function buildMongoDocs(){
+  return ESTUDIANTES.map(e=>({
+    _id: e.banner,
+    nombre: e.nombre,
+    email: e.email,
+    carrera: e.carrera,
+    semestre: e.semestre,
+    fecha_ingreso: e.fecha_ingreso,
+    materias: MATRICULAS.filter(m=>m.banner===e.banner).map(m=>({
+      materia: m.materia,
+      creditos: m.creditos,
+      nota: m.nota,
+      periodo: m.periodo
+    }))
+  }));
+}
+
+function jvStr(v){ return `<span class="jv-str">"${v}"</span>`}
+function jvNum(v){ return `<span class="jv-num">${v}</span>`}
+function jvKey(k){ return `<span class="jv-key">"${k}"</span>`}
+function jvId(v){ return `<span class="jv-id">"${v}"</span>`}
+
+function renderDoc(doc, idx){
+  const mats = doc.materias;
+  return `
+<div style="border-bottom:1px solid var(--border);padding:.75rem 0" id="doc${idx}">
+  <div class="jv-brace jv-collapse" onclick="toggleDoc(${idx})" id="toggle${idx}">{</div>
+  <div class="jv-collapsible jv-indent" id="docbody${idx}">
+    <div>${jvKey('_id')}: ${jvId(doc._id)},</div>
+    <div>${jvKey('nombre')}: ${jvStr(doc.nombre)},</div>
+    <div>${jvKey('email')}: ${jvStr(doc.email)},</div>
+    <div>${jvKey('carrera')}: ${jvStr(doc.carrera)},</div>
+    <div>${jvKey('semestre')}: ${jvNum(doc.semestre)},</div>
+    <div>${jvKey('fecha_ingreso')}: ${jvStr(doc.fecha_ingreso)},</div>
+    <div>${jvKey('materias')}: <span class="jv-arr">[</span> <span style="font-size:10px;color:var(--muted)">${mats.length} materia${mats.length!==1?'s':''}</span>
+      ${mats.map(m=>`
+      <div class="jv-indent" style="border-left:1px solid var(--border);margin-left:.5rem;padding-left:.75rem">
+        <span class="jv-brace">{</span>
+        <div class="jv-indent">
+          <div>${jvKey('materia')}: ${jvStr(m.materia)},</div>
+          <div>${jvKey('creditos')}: ${jvNum(m.creditos)},</div>
+          <div>${jvKey('nota')}: ${jvNum(m.nota)},</div>
+          <div>${jvKey('periodo')}: ${jvStr(m.periodo)}</div>
+        </div>
+        <span class="jv-brace">}</span>
+      </div>`).join(',')}
+      <span class="jv-arr">]</span>
+    </div>
+  </div>
+  <span class="jv-brace">}</span>
+</div>`;
+}
+
+function toggleDoc(idx){
+  const body = document.getElementById('docbody'+idx);
+  const tog  = document.getElementById('toggle'+idx);
+  body.classList.toggle('hidden');
+  tog.classList.toggle('closed');
+}
+
+function renderJSON(){
+  const docs = buildMongoDocs();
+  const el = document.getElementById('jsonViewer');
+  // show first 3 docs by default, rest collapsed
+  el.innerHTML = docs.map((d,i)=>renderDoc(d,i)).join('');
+  // collapse docs 3+
+  docs.forEach((_,i)=>{ if(i>=2) toggleDoc(i); });
+}
+
+// ── QUERIES ────────────────────────────────────────────────────────────────
+const QUERIES = [
+  {
+    label:'Todos los estudiantes',
+    sqlCode:`<span class="kw">SELECT</span> *
+<span class="kw">FROM</span> estudiantes
+<span class="kw">ORDER BY</span> nombre;`,
+    mongoCode:`<span class="cmt">// find() sin filtro = todos los docs</span>
+db.estudiantes.<span class="mg">find</span>({})
+  .<span class="mg">sort</span>({ nombre: <span class="num">1</span> });`,
+    filterLabel:'{}',
+    run(){
+      const rows=[...ESTUDIANTES].sort((a,b)=>a.nombre.localeCompare(b.nombre));
+      return {
+        cols:['banner','nombre','email','carrera','semestre','fecha_ingreso'],
+        rows:rows.map(e=>[e.banner,e.nombre,e.email,e.carrera,e.semestre,e.fecha_ingreso]),
+        mongoDocs:rows.map(e=>({
+          _id:e.banner, nombre:e.nombre, email:e.email,
+          carrera:e.carrera, semestre:e.semestre,
+          materias:MATRICULAS.filter(m=>m.banner===e.banner).map(m=>({materia:m.materia,nota:m.nota}))
+        }))
+      };
+    }
+  },
+  {
+    label:'Buscar por banner',
+    sqlCode:`<span class="kw">SELECT</span> *
+<span class="kw">FROM</span> estudiantes
+<span class="kw">WHERE</span> banner = <span class="str">'A00114251'</span>;`,
+    mongoCode:`<span class="cmt">// _id = banner — acceso directo</span>
+db.estudiantes.<span class="mg">findOne</span>({
+  _id: <span class="str">"A00114251"</span>
+});`,
+    filterLabel:'{ _id: "A00114251" }',
+    run(){
+      const e=ESTUDIANTES.find(e=>e.banner==='A00114251');
+      return {
+        cols:['banner','nombre','email','carrera','semestre'],
+        rows:[[e.banner,e.nombre,e.email,e.carrera,e.semestre]],
+        mongoDocs:[{
+          _id:e.banner, nombre:e.nombre, email:e.email,
+          carrera:e.carrera, semestre:e.semestre,
+          fecha_ingreso:e.fecha_ingreso,
+          materias:MATRICULAS.filter(m=>m.banner===e.banner).map(m=>({materia:m.materia,creditos:m.creditos,nota:m.nota,periodo:m.periodo}))
+        }]
+      };
+    }
+  },
+  {
+    label:'Ver estudiante + sus materias',
+    sqlCode:`<span class="cmt">-- En SQL hay que hacer JOIN</span>
+<span class="cmt">-- para unir las dos tablas</span>
+<span class="kw">SELECT</span> e.banner, e.nombre,
+       m.materia, m.nota
+<span class="kw">FROM</span> estudiantes e
+<span class="kw">INNER JOIN</span> matriculas m
+  <span class="kw">ON</span> m.banner = e.banner
+<span class="kw">WHERE</span> e.banner = <span class="str">'A00114251'</span>;`,
+    mongoCode:`<span class="cmt">// En MongoDB NO necesitas JOIN</span>
+<span class="cmt">// Las materias ya están adentro</span>
+db.estudiantes.<span class="mg">findOne</span>({
+  _id: <span class="str">"A00114251"</span>
+});`,
+    filterLabel:'{ _id: "A00114251" }',
+    run(){
+      const e=ESTUDIANTES.find(e=>e.banner==='A00114251');
+      const mats=MATRICULAS.filter(m=>m.banner===e.banner);
+      return {
+        cols:['banner','nombre','materia','nota'],
+        rows:mats.map(m=>[e.banner,e.nombre,m.materia,m.nota]),
+        mongoDocs:[{
+          _id:e.banner,
+          nombre:e.nombre,
+          email:e.email,
+          carrera:e.carrera,
+          materias:mats.map(m=>({materia:m.materia,creditos:m.creditos,nota:m.nota,periodo:m.periodo}))
+        }]
+      };
+    }
+  },
+  {
+    label:'Promedio por carrera',
+    sqlCode:`<span class="kw">SELECT</span> e.carrera,
+  <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> e.banner) <span class="kw">AS</span> estudiantes,
+  <span class="fn">AVG</span>(m.nota)           <span class="kw">AS</span> promedio_nota
+<span class="kw">FROM</span> estudiantes e
+<span class="kw">JOIN</span> matriculas m
+  <span class="kw">ON</span> m.banner = e.banner
+<span class="kw">GROUP BY</span> e.carrera
+<span class="kw">ORDER BY</span> promedio_nota <span class="kw">DESC</span>;`,
+    mongoCode:`db.estudiantes.<span class="mg">aggregate</span>([
+  { <span class="key">$unwind</span>: <span class="str">"$materias"</span> },
+  { <span class="key">$group</span>: {
+      _id: <span class="str">"$carrera"</span>,
+      estudiantes: { <span class="key">$addToSet</span>: <span class="str">"$_id"</span> },
+      promedio_nota:{ <span class="key">$avg</span>: <span class="str">"$materias.nota"</span> }
+  }},
+  { <span class="key">$sort</span>: { promedio_nota: <span class="num">-1</span> }}
+]);`,
+    filterLabel:'aggregate $group por carrera',
+    run(){
+      const agg={};
+      ESTUDIANTES.forEach(e=>{
+        if(!agg[e.carrera]) agg[e.carrera]={banners:new Set(),sum:0,n:0};
+        agg[e.carrera].banners.add(e.banner);
+        MATRICULAS.filter(m=>m.banner===e.banner).forEach(m=>{agg[e.carrera].sum+=m.nota;agg[e.carrera].n++;});
+      });
+      const rows=Object.entries(agg).map(([c,v])=>[c,v.banners.size,(v.sum/v.n).toFixed(2)]);
+      rows.sort((a,b)=>b[2]-a[2]);
+      return {cols:['carrera','estudiantes','promedio_nota'],rows,
+        mongoDocs:rows.map(r=>({_id:r[0],estudiantes:r[1],promedio_nota:parseFloat(r[2])}))};
+    }
+  },
+  {
+    label:'Top 3 notas más altas',
+    sqlCode:`<span class="kw">SELECT TOP</span> <span class="num">3</span>
+  e.nombre, m.materia, m.nota
+<span class="kw">FROM</span> estudiantes e
+<span class="kw">JOIN</span> matriculas m
+  <span class="kw">ON</span> m.banner = e.banner
+<span class="kw">ORDER BY</span> m.nota <span class="kw">DESC</span>;`,
+    mongoCode:`db.estudiantes.<span class="mg">aggregate</span>([
+  { <span class="key">$unwind</span>: <span class="str">"$materias"</span> },
+  { <span class="key">$sort</span>:  { <span class="str">"materias.nota"</span>: <span class="num">-1</span> }},
+  { <span class="key">$limit</span>: <span class="num">3</span> },
+  { <span class="key">$project</span>: {
+      nombre:<span class="num">1</span>,
+      <span class="str">"materias.materia"</span>:<span class="num">1</span>,
+      <span class="str">"materias.nota"</span>:<span class="num">1</span>
+  }}
+]);`,
+    filterLabel:'aggregate $sort nota -1, $limit 3',
+    run(){
+      const all=[];
+      ESTUDIANTES.forEach(e=>{
+        MATRICULAS.filter(m=>m.banner===e.banner).forEach(m=>{
+          all.push({banner:e.banner,nombre:e.nombre,materia:m.materia,nota:m.nota});
+        });
+      });
+      all.sort((a,b)=>b.nota-a.nota);
+      const top=all.slice(0,3);
+      return {cols:['nombre','materia','nota'],rows:top.map(r=>[r.nombre,r.materia,r.nota]),
+        mongoDocs:top.map(r=>({_id:r.banner,nombre:r.nombre,materias:{materia:r.materia,nota:r.nota}}))};
+    }
+  }
+];
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+function cjVal(v){
+  if(typeof v==='string') return `<span class="cj-str">"${v}"</span>`;
+  if(typeof v==='number') return `<span class="cj-num">${v}</span>`;
+  if(typeof v==='boolean') return `<span class="cj-bool">${v}</span>`;
+  if(Array.isArray(v)){
+    if(!v.length) return `<span class="cj-arr">[ ]</span>`;
+    return `<span class="cj-arr">[</span><div class="cj-indent">${v.map(item=>`<div>${cjObj(item)},</div>`).join('')}</div><span class="cj-arr">]</span>`;
+  }
+  if(v&&typeof v==='object') return cjObj(v);
+  return `<span class="cj-num">null</span>`;
+}
+function cjObj(obj){
+  const entries=Object.entries(obj);
+  return `<span class="cj-brace">{</span><div class="cj-indent">${
+    entries.map(([k,v],i)=>`<div><span class="cj-key">"${k}"</span><span class="cj-brace">: </span>${cjVal(v)}${i<entries.length-1?',':''}</div>`).join('')
+  }</div><span class="cj-brace">}</span>`;
+}
+
+// ── QUERY PICKER ───────────────────────────────────────────────────────────
+let selQuery=0;
+let execRunning=false;
+
+function buildQueryPicker(){
+  const el=document.getElementById('queryPicker');
+  QUERIES.forEach((q,i)=>{
+    const b=document.createElement('button');
+    b.className='qpick-btn'+(i===0?' active':'');
+    b.textContent=q.label;
+    b.onclick=()=>selectQuery(i);
+    el.appendChild(b);
+  });
+  selectQuery(0);
+}
+
+function selectQuery(idx){
+  selQuery=idx;
+  document.querySelectorAll('.qpick-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  const q=QUERIES[idx];
+  document.getElementById('sqlQueryCode').innerHTML=q.sqlCode;
+  document.getElementById('mongoQueryCode').innerHTML=q.mongoCode;
+  document.getElementById('compassFilter').textContent=q.filterLabel||'{}';
+  // reset outputs
+  document.getElementById('ssmsOutput').innerHTML='<div class="ssms-empty">Presiona ▶ Ejecutar para ver resultados</div>';
+  document.getElementById('compassOutput').innerHTML='<div class="compass-empty">Presiona ▶ Ejecutar para ver documentos</div>';
+  document.getElementById('ssmsStatus').innerHTML='<span>Listo</span>';
+  document.getElementById('compassStatus').innerHTML='<span>Displaying 0 documents</span>';
+  document.getElementById('compassCount').textContent='0 docs';
+  document.getElementById('execBtn').disabled=false;
+  document.getElementById('execBtn').innerHTML='▶ Ejecutar consulta';
+}
+
+async function executeQuery(){
+  if(execRunning) return;
+  execRunning=true;
+  const btn=document.getElementById('execBtn');
+  btn.disabled=true;
+
+  const q=QUERIES[selQuery];
+
+  // SQL loading
+  document.getElementById('ssmsOutput').innerHTML=`<div class="exec-loading">Ejecutando query<span class="exec-cursor exec-cursor-sql"></span></div>`;
+  document.getElementById('ssmsStatus').innerHTML='<span>Ejecutando...</span>';
+
+  // Mongo loading
+  document.getElementById('compassOutput').innerHTML=`<div class="exec-loading" style="color:#2a7070">Fetching documents<span class="exec-cursor"></span></div>`;
+  document.getElementById('compassStatus').innerHTML='<span>Fetching...</span>';
+
+  btn.innerHTML='<span class="spin">⟳</span> Ejecutando...';
+
+  await delay(700+Math.random()*500);
+
+  const res=q.run();
+
+  // ── SSMS TABLE OUTPUT ──
+  const thead=res.cols.map(c=>`<th>${c}</th>`).join('');
+  const tbody=res.rows.map(r=>`<tr>${r.map(v=>`<td>${v??''}</td>`).join('')}</tr>`).join('');
+  document.getElementById('ssmsOutput').innerHTML=
+    `<table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>`;
+  document.getElementById('ssmsStatus').innerHTML=
+    `<span>(${res.rows.length} row${res.rows.length!==1?'s':''} affected)</span>
+     <span style="margin-left:auto">Query executed successfully</span>`;
+
+  // ── COMPASS JSON OUTPUT ──
+  const docs=res.mongoDocs||[];
+  document.getElementById('compassCount').textContent=docs.length+' doc'+(docs.length!==1?'s':'');
+  document.getElementById('compassOutput').innerHTML=
+    docs.length===0
+      ? '<div class="compass-empty">No documents found</div>'
+      : docs.map(doc=>`<div class="compass-doc">${cjObj(doc)}</div>`).join('');
+  document.getElementById('compassStatus').innerHTML=
+    `<span>Displaying ${docs.length} document${docs.length!==1?'s':''}</span>`;
+
+  execRunning=false;
+  btn.disabled=false;
+  btn.innerHTML='▶ Ejecutar de nuevo';
+}
+
+function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+// ── BOOT ───────────────────────────────────────────────────────────────────
+renderTables();
+renderJSON();
+buildQueryPicker();
+</script>
+</body>
+</html>
